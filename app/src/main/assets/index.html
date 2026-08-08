@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>NPS Orbit</title>
+<style>
+  :root{
+    --bg:#f4f7fb;
+    --card:#ffffff;
+    --ink:#1c2433;
+    --muted:#697386;
+    --line:#e6eaf0;
+    --blue:#2563eb;
+    --blue-soft:#e8f0ff;
+    --green:#0f9d58;
+    --green-soft:#e6f7ee;
+    --orange:#f59e0b;
+    --orange-soft:#fff5e1;
+    --red:#e5484d;
+    --input:#fbfcfe;
+    --th-bg:#f7f9fc;
+    --body2:#33415c;
+    --shadow:0 4px 18px rgba(20,40,80,.07);
+  }
+  /* ---------- Dark mode ---------- */
+  html[data-theme="dark"]{
+    --bg:#0e1320;
+    --card:#171d2b;
+    --ink:#e9eef7;
+    --muted:#9aa6bd;
+    --line:#27303f;
+    --blue-soft:rgba(37,99,235,.20);
+    --green-soft:rgba(15,157,88,.20);
+    --orange-soft:rgba(245,158,11,.16);
+    --input:#101522;
+    --th-bg:#1c2433;
+    --body2:#c3ccdb;
+    --shadow:0 4px 18px rgba(0,0,0,.35);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{
+    font-family:-apple-system,'Segoe UI',Roboto,system-ui,sans-serif;
+    background:var(--bg);color:var(--ink);
+    -webkit-text-size-adjust:100%;line-height:1.5;
+    /* edge-to-edge: leave room for the bottom nav + the system gesture bar */
+    padding-bottom:calc(80px + var(--ins-bottom,0px));
+  }
+  /* ---------- Header ---------- */
+  .topbar{
+    background:linear-gradient(135deg,#1d4ed8,#2563eb);
+    color:#fff;position:sticky;top:0;z-index:20;
+    box-shadow:0 2px 12px rgba(20,40,80,.15);
+    /* edge-to-edge: push content below the status bar / notch */
+    padding:calc(18px + var(--ins-top,0px)) calc(18px + var(--ins-right,0px)) 16px calc(18px + var(--ins-left,0px));
+  }
+  .topbar h1{font-size:1.25rem;display:flex;align-items:center;gap:8px}
+  .topbar p{font-size:.82rem;opacity:.9;margin-top:2px}
+
+  .wrap{max-width:680px;margin:0 auto;padding:16px}
+
+  /* ---------- Generic card ---------- */
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:18px;margin-bottom:16px;box-shadow:var(--shadow);
+  }
+  .card h2{font-size:1.05rem;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+  .card .sub{color:var(--muted);font-size:.85rem;margin-bottom:14px}
+
+  /* ---------- Form ---------- */
+  .field{margin-bottom:16px}
+  .field label{display:block;font-weight:600;font-size:.92rem;margin-bottom:4px}
+  .field .hint{color:var(--muted);font-size:.78rem;margin-bottom:7px}
+  .field input,.field select{
+    width:100%;padding:13px 14px;border:1.5px solid var(--line);
+    border-radius:11px;font-size:1rem;background:var(--input);color:var(--ink);
+    transition:border .15s;
+  }
+  .field input:focus,.field select:focus{outline:none;border-color:var(--blue);background:var(--card)}
+
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{
+    flex:1;min-width:90px;text-align:center;padding:11px 8px;border:1.5px solid var(--line);
+    border-radius:11px;background:var(--input);font-size:.85rem;font-weight:600;cursor:pointer;color:var(--muted);
+  }
+  .chip.on{border-color:var(--blue);background:var(--blue-soft);color:var(--blue)}
+  .chip small{display:block;font-weight:500;font-size:.72rem;opacity:.8;margin-top:2px}
+
+  .btn{
+    width:100%;padding:15px;border:none;border-radius:13px;font-size:1.02rem;font-weight:700;
+    cursor:pointer;color:#fff;background:linear-gradient(135deg,#1d4ed8,#2563eb);
+    box-shadow:0 6px 16px rgba(37,99,235,.28);
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn.ghost{background:var(--card);color:var(--blue);border:1.5px solid var(--blue);box-shadow:none}
+  .btn.green{background:linear-gradient(135deg,#0c8c4e,#0f9d58);box-shadow:0 6px 16px rgba(15,157,88,.28)}
+
+  /* ---------- Results ---------- */
+  .hide{display:none!important}
+  .bignum{font-size:1.9rem;font-weight:800;color:var(--blue);letter-spacing:-.5px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px}
+  .stat{background:var(--input);border:1px solid var(--line);border-radius:13px;padding:14px;text-align:center}
+  .stat .v{font-size:1.25rem;font-weight:800;color:var(--ink)}
+  .stat .l{font-size:.74rem;color:var(--muted);margin-top:3px;text-transform:uppercase;letter-spacing:.4px}
+
+  .note{border-radius:12px;padding:13px 14px;font-size:.9rem;margin-top:12px}
+  .note.blue{background:var(--blue-soft);border-left:4px solid var(--blue)}
+  .note.green{background:var(--green-soft);border-left:4px solid var(--green)}
+  .note.orange{background:var(--orange-soft);border-left:4px solid var(--orange)}
+  .note b{display:block;margin-bottom:3px}
+
+  .rowline{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+  .rowline:last-child{border-bottom:none}
+  .rowline small{color:var(--muted)}
+
+  canvas{width:100%;height:auto;display:block}
+
+  /* ---------- Compare table ---------- */
+  table{width:100%;border-collapse:collapse;font-size:.85rem}
+  th,td{padding:11px 9px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:var(--th-bg);font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+  td b{color:var(--ink)}
+  .pill{display:inline-block;font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:20px}
+  .pill.g{background:var(--green-soft);color:var(--green)}
+  .pill.o{background:var(--orange-soft);color:#b06f00}
+  .pill.r{background:#fdeaea;color:var(--red)}
+
+  /* ---------- Learn accordion ---------- */
+  .acc{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden}
+  .acc summary{padding:14px;font-weight:600;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}
+  .acc summary::-webkit-details-marker{display:none}
+  .acc summary::after{content:'+';font-size:1.3rem;color:var(--blue)}
+  .acc[open] summary::after{content:'\2212'}
+  .acc .body{padding:0 14px 14px;font-size:.9rem;color:var(--body2)}
+  .acc .body p{margin-bottom:8px}
+
+  /* ---------- Bottom nav ---------- */
+  .nav{
+    position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);
+    display:flex;z-index:30;box-shadow:0 -2px 14px rgba(20,40,80,.06);
+    /* edge-to-edge: keep tappable area above the gesture bar */
+    padding-bottom:var(--ins-bottom,0px);
+  }
+  .nav button{
+    flex:1;background:none;border:none;padding:9px 4px 8px;font-size:.68rem;color:var(--muted);
+    cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;font-weight:600;
+  }
+  .nav button .ic{font-size:1.25rem;line-height:1}
+  .nav button.on{color:var(--blue)}
+
+  .view{display:none}
+  .view.on{display:block;animation:fade .25s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  .loading{text-align:center;padding:34px}
+  .spin{width:38px;height:38px;border:4px solid var(--line);border-top-color:var(--blue);border-radius:50%;margin:0 auto 12px;animation:sp 1s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .disc{font-size:.74rem;color:var(--muted);text-align:center;padding:6px 12px 14px;line-height:1.5}
+
+  /* "Translating…" toast (first-time language model download) */
+  .tr-toast{
+    position:fixed;left:50%;top:calc(16px + var(--ins-top,0px));transform:translateX(-50%);
+    background:var(--card);color:var(--ink);border:1px solid var(--line);
+    box-shadow:0 6px 20px rgba(20,40,80,.18);border-radius:999px;
+    padding:9px 16px 9px 12px;display:none;align-items:center;gap:9px;z-index:60;
+    font-size:.85rem;font-weight:600;max-width:90%;
+  }
+  .tr-toast.show{display:flex;animation:fade .2s ease}
+  .tr-toast .tspin{
+    width:16px;height:16px;border:2.5px solid var(--line);border-top-color:var(--blue);
+    border-radius:50%;animation:sp .8s linear infinite;flex:none;
+  }
+
+  /* ---------- Playful animated background ---------- */
+  .blobs{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+  .blob{position:absolute;border-radius:50%;filter:blur(60px);opacity:.45;animation:float 18s ease-in-out infinite}
+  .blob.b1{width:280px;height:280px;background:#7cc0ff;top:-60px;left:-60px}
+  .blob.b2{width:240px;height:240px;background:#ffd27c;bottom:60px;right:-70px;animation-delay:-6s}
+  .blob.b3{width:200px;height:200px;background:#9df3c4;top:42%;left:58%;animation-delay:-11s}
+  html[data-theme="dark"] .blob{opacity:.20}
+  @keyframes float{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(20px,30px) scale(1.08)}66%{transform:translate(-20px,-15px) scale(.95)}}
+
+  /* ---------- Playful buttons / cards / chips ---------- */
+  .btn{position:relative;overflow:hidden;transition:transform .12s ease, box-shadow .2s}
+  .btn:active{transform:scale(.97)}
+  .card{transition:transform .18s ease, box-shadow .2s}
+  .chip{transition:transform .1s ease, background .15s, border-color .15s, color .15s}
+  .chip:active{transform:scale(.94)}
+  .chip.on{animation:pop .28s ease}
+  @keyframes pop{0%{transform:scale(.9)}55%{transform:scale(1.06)}100%{transform:scale(1)}}
+  .nav button:active .ic{transform:scale(1.25);transition:transform .1s}
+  .bignum.count{animation:rise .5s ease}
+  @keyframes rise{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+
+  /* ---------- Help button ---------- */
+  #helpBtn{
+    position:fixed;left:16px;bottom:calc(80px + var(--ins-bottom,0px));z-index:40;
+    width:46px;height:46px;border-radius:50%;border:none;cursor:pointer;
+    background:linear-gradient(135deg,#7c3aed,#2563eb);color:#fff;font-size:1.3rem;font-weight:800;
+    box-shadow:0 6px 18px rgba(124,58,237,.4);
+  }
+
+  /* ---------- Onboarding / instruction modal ---------- */
+  .modal-bg{
+    position:fixed;inset:0;background:rgba(10,15,30,.55);backdrop-filter:blur(3px);
+    z-index:100;display:none;align-items:center;justify-content:center;padding:22px;
+  }
+  .modal-bg.show{display:flex;animation:fade .2s ease}
+  .modal{
+    background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:22px;
+    max-width:400px;width:100%;padding:26px 22px 20px;box-shadow:0 20px 60px rgba(0,0,0,.35);
+    text-align:center;animation:popin .3s cubic-bezier(.2,.9,.3,1.2);
+  }
+  @keyframes popin{from{opacity:0;transform:translateY(14px) scale(.94)}to{opacity:1;transform:none}}
+  .modal .emoji{font-size:3rem;display:block;margin-bottom:8px;animation:bob 2s ease-in-out infinite}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+  .modal h3{font-size:1.25rem;margin-bottom:8px}
+  .modal p{color:var(--muted);font-size:.95rem;line-height:1.55}
+  .modal .dots{display:flex;gap:7px;justify-content:center;margin:18px 0 16px}
+  .modal .dot{width:8px;height:8px;border-radius:50%;background:var(--line);transition:all .2s}
+  .modal .dot.on{background:var(--blue);width:22px;border-radius:5px}
+  .modal .row{display:flex;gap:10px}
+  .modal .row .btn{margin:0}
+
+  /* ---------- Contextual tip toast ---------- */
+  .tip-toast{
+    position:fixed;left:50%;bottom:calc(92px + var(--ins-bottom,0px));transform:translateX(-50%);
+    background:#111827;color:#fff;border-radius:14px;padding:11px 16px;font-size:.86rem;font-weight:600;
+    max-width:88%;text-align:center;z-index:70;display:none;box-shadow:0 8px 24px rgba(0,0,0,.3);
+  }
+  .tip-toast.show{display:block;animation:tipIn .3s ease}
+  @keyframes tipIn{from{opacity:0;transform:translateX(-50%) translateY(10px)}to{opacity:1;transform:translateX(-50%)}}
+
+  /* ---------- Confetti ---------- */
+  .confetti{position:fixed;top:-10px;z-index:90;font-size:1.1rem;pointer-events:none;animation:drop 1.6s linear forwards}
+  @keyframes drop{to{transform:translateY(105vh) rotate(540deg);opacity:.9}}
+
+  /* ---------- Link button ---------- */
+  .linkbtn{background:none;border:none;color:var(--blue);font-weight:700;cursor:pointer;font-size:.9rem;text-decoration:underline;padding:0}
+</style>
+</head>
+<body>
+
+<div class="blobs"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span></div>
+
+<div class="topbar">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+    <div>
+      <h1 style="margin:0"><img src="wordmark.png" alt="NPS Orbit" style="height:34px;width:auto;display:block"></h1>
+      <p style="margin-top:6px">Plan your retirement in plain, simple language</p>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end">
+      <button id="themeBtn" onclick="toggleTheme()" aria-label="Toggle dark mode"
+        style="background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:10px;padding:7px 12px;font-size:1rem;cursor:pointer;line-height:1">🌙</button>
+      <select id="lang" onchange="applyLang(this.value);saveState()" aria-label="Language"
+        style="background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:10px;padding:7px 8px;font-size:.82rem;font-weight:600;max-width:130px">
+        <option value="en">🌐 English</option>
+        <option value="hi">हिन्दी Hindi</option>
+        <option value="bn">বাংলা Bengali</option>
+        <option value="ta">தமிழ் Tamil</option>
+        <option value="te">తెలుగు Telugu</option>
+        <option value="mr">मराठी Marathi</option>
+        <option value="gu">ગુજરાતી Gujarati</option>
+        <option value="kn">ಕನ್ನಡ Kannada</option>
+        <option value="pa">ਪੰਜਾਬੀ Punjabi</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<!-- ============== CALCULATOR ============== -->
+<div class="view on" id="v-calc">
+  <div class="wrap">
+
+    <div class="card">
+      <h2>👤 Tell us about you</h2>
+      <p class="sub">Just a few simple questions. Don't worry — every field is explained.</p>
+
+      <div class="field">
+        <label>Your age today</label>
+        <div class="hint">How old are you right now?</div>
+        <input type="number" id="age" value="30" min="18" max="65">
+      </div>
+
+      <div class="field">
+        <label>Age you want to retire</label>
+        <div class="hint">Most people choose 60. You can pick anything from 50–75.</div>
+        <input type="number" id="retire" value="60" min="50" max="75">
+      </div>
+
+      <div class="field">
+        <label>Money you save in NPS every month (₹)</label>
+        <div class="hint">Your own monthly contribution into NPS.</div>
+        <input type="number" id="self" value="5000" min="0" step="500">
+      </div>
+
+      <div class="field">
+        <label>Employer's monthly contribution (₹)</label>
+        <div class="hint">If your company also puts money in NPS. Type 0 if not.</div>
+        <input type="number" id="emp" value="0" min="0" step="500">
+      </div>
+
+      <div class="field">
+        <label>Money already in your NPS account (₹)</label>
+        <div class="hint">Your current NPS balance. Type 0 if you are just starting.</div>
+        <input type="number" id="balance" value="0" min="0" step="10000">
+      </div>
+
+      <div class="field">
+        <label>NPS account type</label>
+        <div class="hint">Tier 1 is locked till age 60 and saves tax. Tier 2 is free — take money out any time.</div>
+        <select id="tier">
+          <option value="tier1">Tier 1 — for retirement (saves tax)</option>
+          <option value="tier2">Tier 2 — flexible savings</option>
+          <option value="both">Both Tier 1 and Tier 2</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>📈 How much risk are you okay with?</h2>
+      <p class="sub">More risk can mean higher returns — but also bigger ups and downs.</p>
+      <div class="chips" id="risk">
+        <div class="chip" data-v="conservative">Safe<small>~8.5% / yr</small></div>
+        <div class="chip on" data-v="moderate">Balanced<small>~10% / yr</small></div>
+        <div class="chip" data-v="aggressive">Growth<small>~12% / yr</small></div>
+      </div>
+
+      <div class="field" style="margin-top:16px">
+        <label>Yearly raise in your savings (%)</label>
+        <div class="hint">How much you expect to increase your contribution each year. 7% is typical.</div>
+        <input type="number" id="growth" value="7" min="0" max="20" step="0.5">
+      </div>
+    </div>
+
+    <button class="btn" onclick="runCalc()">🔮 Show My Retirement Future</button>
+    <p class="disc">Estimates only. Markets are uncertain — this is guidance, not financial advice.</p>
+
+    <div class="loading hide" id="load">
+      <div class="spin"></div>
+      <p>Running 2,000 possible market journeys…</p>
+    </div>
+
+    <!-- RESULTS -->
+    <div class="hide" id="results">
+      <div class="card" style="text-align:center">
+        <p class="sub" style="margin-bottom:4px">Most likely money at retirement</p>
+        <div class="bignum" id="r-corpus">—</div>
+        <p style="color:var(--muted);font-size:.85rem;margin-top:6px">after saving for <b id="r-years">—</b> years</p>
+      </div>
+
+      <div class="card">
+        <h2>💸 What you'll get every month</h2>
+        <p class="sub" id="r-pension-sub">At 60, NPS lets you take 60% as cash and turn 40% into a monthly pension for life.</p>
+        <div class="grid2">
+          <div class="stat"><div class="v" id="r-lump">—</div><div class="l" id="r-lump-l">Cash in hand (60%)</div></div>
+          <div class="stat"><div class="v" id="r-pension">—</div><div class="l" id="r-pension-l">Monthly pension (40%)</div></div>
+        </div>
+        <div class="note blue" style="margin-top:12px" id="r-pension-note">
+          <b>In simple words</b>
+          You get a big tax-free cash amount, plus a salary-like pension every month for life.
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🎯 Best case vs worst case</h2>
+        <p class="sub">Markets are unpredictable. Here's the realistic range your money could land in.</p>
+        <div class="grid3">
+          <div class="stat"><div class="v" id="r-low">—</div><div class="l">If markets are poor</div></div>
+          <div class="stat"><div class="v" id="r-mid">—</div><div class="l">Most likely</div></div>
+          <div class="stat"><div class="v" id="r-high">—</div><div class="l">If markets are great</div></div>
+        </div>
+        <canvas id="chart" height="220" style="margin-top:16px"></canvas>
+        <p style="text-align:center;color:var(--muted);font-size:.78rem;margin-top:8px">
+          Each bar = how often that result showed up across 2,000 simulations
+        </p>
+      </div>
+
+      <div class="card">
+        <h2>📌 Want a bigger retirement?</h2>
+        <div id="r-tips"></div>
+      </div>
+
+      <button class="btn green" onclick="downloadPDF()">📄 Download / Save as PDF</button>
+      <p class="disc">Tip: choose “Save as PDF” on the print screen to keep a copy.</p>
+    </div>
+
+  </div>
+</div>
+
+<!-- ============== COMPARE ============== -->
+<div class="view" id="v-compare">
+  <div class="wrap">
+    <div class="card">
+      <h2>⚖️ FD vs NPS vs Mutual Fund</h2>
+      <p class="sub">Three popular ways Indians grow money. Here's the honest difference.</p>
+      <div style="overflow-x:auto">
+        <table>
+          <tr><th>What matters</th><th>Fixed Deposit</th><th>NPS</th><th>Mutual Fund</th></tr>
+          <tr><td><b>Returns</b></td><td>6–7% <span class="pill o">low</span></td><td>9–12% <span class="pill g">good</span></td><td>10–14% <span class="pill g">high</span></td></tr>
+          <tr><td><b>Risk</b></td><td><span class="pill g">very low</span></td><td><span class="pill o">medium</span></td><td><span class="pill r">higher</span></td></tr>
+          <tr><td><b>Can I withdraw anytime?</b></td><td>Yes</td><td>Locked till 60 (mostly)</td><td>Yes (anytime)</td></tr>
+          <tr><td><b>Tax benefit</b></td><td>Little</td><td><b>Best</b> — extra ₹50k under 80CCD(1B)</td><td>Only ELSS funds</td></tr>
+          <tr><td><b>Gives monthly pension?</b></td><td>No</td><td><b>Yes</b>, for life</td><td>No</td></tr>
+          <tr><td><b>Best for</b></td><td>Safety & short term</td><td>Retirement + tax saving</td><td>Long-term wealth</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>🧭 Which one should you pick?</h2>
+      <div class="note green"><b>Choose FD if…</b> You want zero risk, may need the money soon, or are saving for a goal in 1–3 years.</div>
+      <div class="note blue"><b>Choose NPS if…</b> You're planning for retirement, want a monthly pension for life, and want the biggest tax savings.</div>
+      <div class="note orange"><b>Choose Mutual Funds if…</b> You're investing for 7+ years, are okay with ups & downs, and want the highest growth potential.</div>
+      <div class="note blue" style="margin-top:14px"><b>The smart move?</b> Most people use all three together — FD for safety, NPS for pension + tax, Mutual Funds for growth. Try the <b>AI Advisor</b> tab to get your personal mix.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============== AI ADVISOR ============== -->
+<div class="view" id="v-ai">
+  <div class="wrap">
+    <div class="card">
+      <h2>🤖 AI Money Advisor</h2>
+      <p class="sub">Answer 4 quick questions. We'll suggest how to split your money across FD, NPS and Mutual Funds.</p>
+
+      <div class="field">
+        <label>Your age</label>
+        <input type="number" id="ai-age" value="30" min="18" max="70">
+      </div>
+
+      <div class="field">
+        <label>How do you feel about risk?</label>
+        <div class="hint">Be honest — there's no wrong answer.</div>
+        <div class="chips" id="ai-risk">
+          <div class="chip" data-v="low">I hate losing money</div>
+          <div class="chip on" data-v="mid">A little is fine</div>
+          <div class="chip" data-v="high">I want max growth</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>What's your main goal?</label>
+        <div class="chips" id="ai-goal">
+          <div class="chip on" data-v="retire">Retirement</div>
+          <div class="chip" data-v="wealth">Grow wealth</div>
+          <div class="chip" data-v="safety">Keep it safe</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Might you need this money before retirement?</label>
+        <div class="chips" id="ai-liq">
+          <div class="chip" data-v="yes">Yes, maybe</div>
+          <div class="chip on" data-v="no">No, it's long term</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Your income tax bracket</label>
+        <div class="hint">Higher bracket = NPS saves you more tax.</div>
+        <select id="ai-tax">
+          <option value="0">No tax / very low income</option>
+          <option value="5">5% bracket</option>
+          <option value="20" selected>20% bracket</option>
+          <option value="30">30% bracket</option>
+        </select>
+      </div>
+
+      <button class="btn" onclick="runAI()">✨ Get My Personalised Plan</button>
+    </div>
+
+    <div class="card hide" id="ai-out">
+      <h2>🎯 Your AI-recommended mix</h2>
+      <p class="sub" id="ai-summary"></p>
+      <canvas id="ai-chart" height="200"></canvas>
+      <div id="ai-bars" style="margin-top:14px"></div>
+      <div id="ai-why" style="margin-top:14px"></div>
+      <p class="disc">This is educational guidance generated from your answers, not certified financial advice.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ============== LEARN ============== -->
+<div class="view" id="v-learn">
+  <div class="wrap">
+    <div class="card">
+      <h2>📚 Learn the basics</h2>
+      <p class="sub">No jargon. Tap any question to see a simple answer.</p>
+
+      <details class="acc"><summary>What is NPS?</summary><div class="body">
+        <p>NPS (National Pension System) is a government-backed retirement plan. You put in money every month, it grows in the market, and at 60 you get a big lump sum plus a monthly pension for life.</p>
+        <p>It's one of the lowest-cost retirement products in India and gives the best tax savings.</p>
+      </div></details>
+
+      <details class="acc"><summary>What is a Monte Carlo simulation?</summary><div class="body">
+        <p>Nobody knows exactly how markets will perform. So instead of guessing one number, we run your plan through <b>2,000 different make-believe futures</b> — some good, some bad, some average.</p>
+        <p>Then we show you the realistic <b>range</b> of where your money could end up. That's far more honest than a single "magic number".</p>
+      </div></details>
+
+      <details class="acc"><summary>What is the 60/40 rule at retirement?</summary><div class="body">
+        <p>When you turn 60, NPS lets you take <b>60% of your money as tax-free cash</b>. The other <b>40% is used to buy a pension</b> that pays you every month for the rest of your life.</p>
+      </div></details>
+
+      <details class="acc"><summary>How does NPS save tax?</summary><div class="body">
+        <p>NPS gives you an <b>extra ₹50,000 deduction</b> under Section 80CCD(1B) — on top of the usual ₹1.5 lakh limit. For someone in the 30% bracket, that's up to ₹15,000 saved every year.</p>
+      </div></details>
+
+      <details class="acc"><summary>Tier I vs Tier II — what's the difference?</summary><div class="body">
+        <p><b>Tier I</b> is the main retirement account — locked till 60, gives tax benefits.</p>
+        <p><b>Tier II</b> is a flexible add-on you can withdraw anytime, but with fewer tax perks.</p>
+      </div></details>
+
+      <details class="acc"><summary>Is my money safe in NPS?</summary><div class="body">
+        <p>NPS is regulated by PFRDA, a government body. Your money is professionally managed. It does go up and down with markets, but you choose how much risk you take (Safe, Balanced or Growth).</p>
+      </div></details>
+    </div>
+
+    <div class="card">
+      <h2>🔒 Privacy &amp; About</h2>
+      <p class="sub">Your data stays with you.</p>
+      <div class="note green">
+        <b>We do not collect your personal data.</b>
+        Everything you type stays on your phone. Your calculations are never sent to any server.
+      </div>
+      <div class="note blue">
+        <b>What the app uses</b>
+        • Ads are shown by Google AdMob.<br>
+        • Language translation &amp; voice use Google's on-device services.<br>
+        • These may use limited device info to work and to show ads.
+      </div>
+      <p style="text-align:center;margin-top:14px">
+        <button class="linkbtn" onclick="openPrivacy()">Read full Privacy Policy →</button>
+      </p>
+      <p style="text-align:center;color:var(--muted);font-size:.78rem;margin-top:10px">NPS Orbit • Version 1.0</p>
+    </div>
+
+    <p class="disc">NPS Orbit is an educational calculator. Returns are assumptions, not guarantees. Please consult a SEBI-registered advisor before investing.</p>
+  </div>
+</div>
+
+<!-- Translating indicator (first-time model download) -->
+<div class="tr-toast" id="trToast"><span class="tspin"></span><span id="trToastText">Translating…</span></div>
+
+<!-- Contextual tip toast -->
+<div class="tip-toast" id="tipToast"></div>
+
+<!-- Help / how-to button -->
+<button id="helpBtn" onclick="openGuide(0)" aria-label="How to use">?</button>
+
+<!-- Floating voice button -->
+<button id="voiceBtn" onclick="toggleVoice()" aria-label="Read aloud"
+  style="position:fixed;right:16px;bottom:calc(80px + var(--ins-bottom,0px));z-index:40;width:54px;height:54px;border-radius:50%;border:none;
+  background:linear-gradient(135deg,#0c8c4e,#0f9d58);color:#fff;font-size:1.4rem;box-shadow:0 6px 18px rgba(15,157,88,.4);cursor:pointer">🔊</button>
+
+<!-- Onboarding / how-to modal -->
+<div class="modal-bg" id="guide">
+  <div class="modal">
+    <span class="emoji" id="gEmoji">🚀</span>
+    <h3 id="gTitle">Welcome to NPS Orbit!</h3>
+    <p id="gText">Let's plan your retirement in a few easy taps.</p>
+    <div class="dots" id="gDots"></div>
+    <div class="row">
+      <button class="btn ghost" style="flex:1" onclick="closeGuide()" id="gSkip">Skip</button>
+      <button class="btn" style="flex:2" onclick="guideNext()" id="gNext">Next</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============== BOTTOM NAV ============== -->
+<div class="nav">
+  <button class="on" data-view="v-calc"><span class="ic">🧮</span>Calculate</button>
+  <button data-view="v-compare"><span class="ic">⚖️</span>Compare</button>
+  <button data-view="v-ai"><span class="ic">🤖</span>AI Advisor</button>
+  <button data-view="v-learn"><span class="ic">📚</span>Learn</button>
+</div>
+
+<script>
+/* ---------------- Navigation ---------------- */
+const TAB_TIPS={
+  'v-calc':"✏️ Fill in your details, then tap the blue button to see your future!",
+  'v-compare':"⚖️ See how FD, NPS and Mutual Funds stack up against each other.",
+  'v-ai':"🤖 Answer 4 quick questions and get your personal money plan.",
+  'v-learn':"📚 Tap any question for a simple answer. Your privacy info is here too."
+};
+document.querySelectorAll('.nav button').forEach(b=>{
+  b.onclick=()=>{
+    document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('on'));
+    document.querySelectorAll('.view').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    document.getElementById(b.dataset.view).classList.add('on');
+    window.scrollTo(0,0);
+    showTabTip(b.dataset.view);
+  };
+});
+/* show a one-time helpful tip the first time each tab is opened */
+function showTabTip(view){
+  let seen={}; try{seen=JSON.parse(localStorage.getItem('tips_seen')||'{}');}catch(e){}
+  if(seen[view]||!TAB_TIPS[view])return;
+  seen[view]=1; try{localStorage.setItem('tips_seen',JSON.stringify(seen));}catch(e){}
+  tip(TAB_TIPS[view]);
+}
+let _tipT=null;
+function tip(msg){
+  const el=document.getElementById('tipToast');
+  el.textContent=msg; el.classList.add('show');
+  clearTimeout(_tipT); _tipT=setTimeout(()=>el.classList.remove('show'),4200);
+}
+/* chip groups */
+function chipGroup(id){
+  const g=document.getElementById(id);
+  g.querySelectorAll('.chip').forEach(c=>{
+    c.onclick=()=>{g.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');if(window.saveState)saveState();};
+  });
+}
+['risk','ai-risk','ai-goal','ai-liq'].forEach(chipGroup);
+function chipVal(id){return document.getElementById(id).querySelector('.chip.on').dataset.v;}
+
+/* ---------------- Helpers ---------------- */
+function money(a){
+  a=Math.round(a);
+  if(a>=10000000)return '₹'+(a/10000000).toFixed(2)+' Cr';
+  if(a>=100000)return '₹'+(a/100000).toFixed(2)+' L';
+  return '₹'+a.toLocaleString('en-IN');
+}
+const PROFILES={
+  conservative:{r:8.5,v:8},
+  moderate:{r:10,v:12},
+  aggressive:{r:12,v:18}
+};
+
+/* ---------------- Monte Carlo engine ---------------- */
+function simulate(p,n=2000){
+  const out=[];
+  for(let i=0;i<n;i++){
+    let c=p.start||0, m=p.monthly;
+    for(let y=0;y<p.years;y++){
+      const age=p.age+y;
+      const glide=Math.max(0.3,(p.retire-age)/p.years);   // de-risk near retirement
+      const ar=p.ret*(0.7+0.3*glide);
+      const av=p.vol*glide;
+      for(let mo=0;mo<12;mo++){
+        c+=m;
+        const u1=Math.random(),u2=Math.random();
+        const z=Math.sqrt(-2*Math.log(u1))*Math.cos(2*Math.PI*u2); // normal random
+        const mr=(ar/100/12)+z*(av/100/Math.sqrt(12));
+        c*=(1+mr);
+      }
+      m*=(1+p.grow/100);
+    }
+    out.push(Math.max(0,c));
+  }
+  return out.sort((a,b)=>a-b);
+}
+const pct=(arr,q)=>arr[Math.floor(arr.length*q)];
+
+/* ---------------- Simple offline bar chart (no library) ---------------- */
+window._charts={};
+function cssVar(name,fb){const v=getComputedStyle(document.documentElement).getPropertyValue(name).trim();return v||fb;}
+function drawHistogram(canvasId,series){
+  window._charts[canvasId]=series;        // remember for theme redraws
+  const cv=document.getElementById(canvasId);
+  const dpr=window.devicePixelRatio||1;
+  const W=cv.clientWidth||(cv.parentElement&&cv.parentElement.clientWidth)||320;
+  const H=parseInt(cv.getAttribute('height'));
+  const muted=cssVar('--muted','#697386'), ink=cssVar('--ink','#33415c');
+  cv.width=W*dpr; cv.height=H*dpr;
+  const ctx=cv.getContext('2d'); ctx.scale(dpr,dpr);
+  ctx.clearRect(0,0,W,H);
+  const maxV=Math.max(...series.flatMap(s=>s.data),1);
+  const pad={l:8,r:8,t:10,b:26};
+  const plotW=W-pad.l-pad.r, plotH=H-pad.t-pad.b;
+  const bins=series[0].data.length;
+  const groupW=plotW/bins;
+  series.forEach((s,si)=>{
+    ctx.fillStyle=s.color;
+    s.data.forEach((d,i)=>{
+      const bw=groupW/series.length*0.8;
+      const x=pad.l+i*groupW+si*(groupW/series.length)+ (groupW/series.length-bw)/2;
+      const h=(d/maxV)*plotH;
+      const y=pad.t+plotH-h;
+      ctx.fillRect(x,y,bw,h);
+    });
+  });
+  // x labels (sparse)
+  ctx.fillStyle=muted;ctx.font='10px system-ui';ctx.textAlign='center';
+  series[0].labels.forEach((lb,i)=>{
+    if(i%3===0){ctx.fillText(lb,pad.l+i*groupW+groupW/2,H-9);}
+  });
+  // legend
+  let lx=pad.l;
+  series.forEach(s=>{
+    ctx.fillStyle=s.color;ctx.fillRect(lx,2,10,10);
+    ctx.fillStyle=ink;ctx.textAlign='left';ctx.fillText(s.name,lx+14,11);
+    lx+=ctx.measureText(s.name).width+40;
+  });
+}
+function redrawCharts(){Object.keys(window._charts).forEach(id=>{
+  if(document.getElementById(id)&&document.getElementById(id).clientWidth)drawHistogram(id,window._charts[id]);
+});}
+function histo(values,min,max,bins){
+  const bs=(max-min)/bins, h=new Array(bins).fill(0);
+  values.forEach(v=>{h[Math.min(Math.floor((v-min)/bs),bins-1)]++;});
+  const labels=[];
+  for(let i=0;i<bins;i++){
+    const v=min+(i+.5)*bs;
+    labels.push(v>=1e7?(v/1e7).toFixed(1)+'Cr':(v/1e5).toFixed(0)+'L');
+  }
+  return {h,labels};
+}
+
+/* ---------------- Store last results for PDF ---------------- */
+let LAST=null;
+
+/* ---------------- Calculator ---------------- */
+function runCalc(){
+  const age=+document.getElementById('age').value||30;
+  const retire=+document.getElementById('retire').value||60;
+  const self=+document.getElementById('self').value||0;
+  const emp=+document.getElementById('emp').value||0;
+  const balance=+document.getElementById('balance').value||0;
+  const grow=+document.getElementById('growth').value||7;
+  const risk=chipVal('risk');
+  const tier=document.getElementById('tier').value||'tier1';
+
+  if(retire<=age){alert('⚠️ Retirement age must be more than your current age.');return;}
+  if(self+emp<=0){alert('⚠️ Please enter a monthly saving amount greater than zero.');return;}
+
+  document.getElementById('load').classList.remove('hide');
+  document.getElementById('results').classList.add('hide');
+
+  setTimeout(()=>{
+    const cfg=PROFILES[risk];
+    const years=retire-age, monthly=self+emp;
+    const sim=simulate({years,monthly,ret:cfg.r,vol:cfg.v,grow,start:balance,age,retire});
+
+    const low=pct(sim,0.1), mid=pct(sim,0.5), high=pct(sim,0.9);
+
+    // Tier 1 = locked till 60, 60% cash + 40% pension. Tier 2 = take all out any time.
+    let lump, pension;
+    if(tier==='tier2'){
+      lump=mid; pension=mid*0.4*0.06/12;       // pension only if you choose to buy one
+      document.getElementById('r-pension-sub').textContent='Tier 2 has no lock-in. You can take out the full amount any time. A pension is optional.';
+      document.getElementById('r-lump-l').textContent='Cash you can take out (100%)';
+      document.getElementById('r-pension-l').textContent='Optional monthly pension';
+      document.getElementById('r-pension-note').innerHTML='<b>In simple words</b>Tier 2 is fully flexible. You can withdraw all your money whenever you want. Buying a pension is your choice, not a rule.';
+    } else if(tier==='both'){
+      lump=mid*0.6; pension=mid*0.4*0.06/12;
+      document.getElementById('r-pension-sub').textContent='Shown for Tier 1 (60% cash + 40% pension). Your Tier 2 part stays fully flexible to withdraw any time.';
+      document.getElementById('r-lump-l').textContent='Cash in hand (60%)';
+      document.getElementById('r-pension-l').textContent='Monthly pension (40%)';
+      document.getElementById('r-pension-note').innerHTML='<b>In simple words</b>Tier 1 gives tax-free cash plus a lifelong pension. Your extra Tier 2 savings can be taken out any time you need.';
+    } else {
+      lump=mid*0.6; pension=mid*0.4*0.06/12;
+      document.getElementById('r-pension-sub').textContent='At 60, Tier 1 lets you take 60% as tax-free cash and turn 40% into a monthly pension for life.';
+      document.getElementById('r-lump-l').textContent='Cash in hand (60%)';
+      document.getElementById('r-pension-l').textContent='Monthly pension (40%)';
+      document.getElementById('r-pension-note').innerHTML='<b>In simple words</b>You get a big tax-free cash amount, plus a salary-like pension every month for life.';
+    }
+
+    document.getElementById('r-corpus').textContent=money(mid);
+    document.getElementById('r-years').textContent=years;
+    document.getElementById('r-lump').textContent=money(lump);
+    document.getElementById('r-pension').textContent=money(pension);
+    document.getElementById('r-low').textContent=money(low);
+    document.getElementById('r-mid').textContent=money(mid);
+    document.getElementById('r-high').textContent=money(high);
+
+    // optimized comparison for tips
+    const opt=simulate({years,monthly:monthly*1.2,ret:cfg.r,vol:cfg.v,grow:Math.max(grow,10),start:balance,age,retire});
+    const optMid=pct(opt,0.5), gain=optMid-mid;
+    const tax=Math.min(monthly*12,50000)*({conservative:.2,moderate:.2,aggressive:.2}[risk]); // illustrative
+
+    document.getElementById('r-tips').innerHTML=`
+      <div class="note green"><b>Save ${money(monthly*0.2)} more each month</b>
+        Increasing your saving by just 20% could grow your retirement money by about <b>${money(gain)}</b> extra.</div>
+      <div class="note blue"><b>Start early, win big</b>
+        With ${years} years of compounding, even small increases today snowball into large amounts later.</div>
+      <div class="note orange"><b>Don't forget the tax bonus</b>
+        NPS gives an extra ₹50,000 tax deduction under Section 80CCD(1B) — money back in your pocket every year.</div>`;
+
+    // chart data
+    const all=[...sim,...opt];
+    const mn=Math.min(...all), mx=Math.max(...all);
+    const a=histo(sim,mn,mx,15), b=histo(opt,mn,mx,15);
+
+    LAST={age,retire,years,monthly,risk,low,mid,high,lump,pension,gain};
+
+    document.getElementById('load').classList.add('hide');
+    document.getElementById('results').classList.remove('hide');
+    // draw only AFTER the canvas is visible so it has a real width
+    drawHistogram('chart',[
+      {name:'Your plan',color:'#2563eb',data:a.h,labels:a.labels},
+      {name:'If you save 20% more',color:'#0f9d58',data:b.h,labels:b.labels}
+    ]);
+    if(CUR!=='en')applyLang(CUR);
+    countUp(document.getElementById('r-corpus'), mid);   // playful count-up
+    confetti();                                          // 🎉 celebrate
+    document.getElementById('results').scrollIntoView({behavior:'smooth'});
+  },80);
+}
+
+/* ---------------- AI Advisor ---------------- */
+function runAI(){
+  const age=+document.getElementById('ai-age').value||30;
+  const risk=chipVal('ai-risk');      // low/mid/high
+  const goal=chipVal('ai-goal');      // retire/wealth/safety
+  const liq=chipVal('ai-liq');        // yes/no
+  const tax=+document.getElementById('ai-tax').value;
+
+  // base allocation by age (equity-style appetite falls with age)
+  let mf=Math.max(20,Math.min(70,100-age));   // mutual funds %
+  let nps=30, fd=100-mf-nps;
+
+  // risk
+  if(risk==='low'){mf-=15;fd+=15;}
+  if(risk==='high'){mf+=15;fd-=10;nps-=5;}
+  // goal
+  if(goal==='retire'){nps+=15;mf-=10;fd-=5;}
+  if(goal==='wealth'){mf+=15;nps-=5;fd-=10;}
+  if(goal==='safety'){fd+=20;mf-=15;nps-=5;}
+  // liquidity need -> avoid locked NPS
+  if(liq==='yes'){nps-=15;fd+=8;mf+=7;}
+  // tax bracket -> NPS more attractive
+  if(tax>=30){nps+=12;mf-=6;fd-=6;}
+  else if(tax>=20){nps+=6;mf-=3;fd-=3;}
+
+  // clamp & normalise
+  mf=Math.max(5,mf);nps=Math.max(5,nps);fd=Math.max(5,fd);
+  const tot=mf+nps+fd;
+  mf=Math.round(mf/tot*100);nps=Math.round(nps/tot*100);fd=100-mf-nps;
+
+  const blended=(mf*0.12+nps*0.10+fd*0.065)/100;
+
+  document.getElementById('ai-summary').textContent=
+    `Based on your age (${age}), risk comfort and goal, here's a balanced mix with an expected ~${(blended*100).toFixed(1)}% yearly return.`;
+
+  const part=(label,v,color,desc)=>`
+    <div class="rowline">
+      <div><b>${label}</b><br><small>${desc}</small></div>
+      <div style="text-align:right"><span class="bignum" style="font-size:1.3rem;color:${color}">${v}%</span></div>
+    </div>`;
+  document.getElementById('ai-bars').innerHTML=
+    part('Mutual Funds',mf,'#0f9d58','Long-term growth engine')+
+    part('NPS',nps,'#2563eb','Retirement + tax savings')+
+    part('Fixed Deposit',fd,'#f59e0b','Safety & emergency cushion');
+
+  // reasoning
+  let why=[];
+  if(age<35)why.push('You\'re young, so more money goes to growth (mutual funds) — time is your biggest advantage.');
+  else if(age>50)why.push('You\'re close to retirement, so we lean toward safety (more FD & NPS) to protect your savings.');
+  else why.push('You\'re in your prime earning years — a balanced split keeps growth and safety in harmony.');
+  if(risk==='low')why.push('You prefer safety, so we reduced market-linked risk.');
+  if(risk==='high')why.push('You want maximum growth, so equity exposure is higher.');
+  if(goal==='retire')why.push('Your retirement focus means a bigger NPS share for a lifelong pension.');
+  if(liq==='yes')why.push('Since you may need cash early, we kept NPS lower (it locks till 60) and FD higher.');
+  if(tax>=20)why.push('Your tax bracket makes NPS extra rewarding — it cuts your tax bill under 80CCD(1B).');
+
+  document.getElementById('ai-why').innerHTML=
+    '<div class="note blue"><b>Why this mix?</b>'+why.map(w=>'• '+w).join('<br>')+'</div>';
+
+  document.getElementById('ai-out').classList.remove('hide');
+  // draw chart after the card is visible (so the canvas has width)
+  drawHistogram('ai-chart',[
+    {name:'Suggested allocation',color:'#2563eb',data:[mf,nps,fd],labels:['Mutual Fund','NPS','FD']}
+  ]);
+  if(CUR!=='en')applyLang(CUR);
+  document.getElementById('ai-out').scrollIntoView({behavior:'smooth'});
+}
+
+/* ---------------- PDF ---------------- */
+function downloadPDF(){
+  // Prefer native Android print-to-PDF bridge; fall back to browser print
+  try{
+    if(window.AndroidBridge && AndroidBridge.savePdf){AndroidBridge.savePdf();return;}
+  }catch(e){}
+  window.print();
+}
+
+/* ---------------- Multi-language (i18n) ---------------- */
+const I18N={
+  hi:{
+    "Plan your retirement in plain, simple language":"सरल, आसान भाषा में अपनी रिटायरमेंट योजना बनाएं",
+    "Calculate":"गणना","Compare":"तुलना","AI Advisor":"एआई सलाहकार","Learn":"सीखें",
+    "🔮 Show My Retirement Future":"🔮 मेरा रिटायरमेंट भविष्य देखें",
+    "📄 Download / Save as PDF":"📄 पीडीएफ डाउनलोड / सेव करें",
+    "✨ Get My Personalised Plan":"✨ मेरी निजी योजना पाएं",
+    "👤 Tell us about you":"👤 अपने बारे में बताएं",
+    "📈 How much risk are you okay with?":"📈 आप कितना जोखिम ले सकते हैं?",
+    "💸 What you'll get every month":"💸 हर महीने आपको क्या मिलेगा",
+    "🎯 Best case vs worst case":"🎯 सबसे अच्छा बनाम सबसे बुरा",
+    "📌 Want a bigger retirement?":"📌 बड़ी रिटायरमेंट चाहिए?",
+    "⚖️ FD vs NPS vs Mutual Fund":"⚖️ एफडी बनाम एनपीएस बनाम म्यूचुअल फंड",
+    "🧭 Which one should you pick?":"🧭 आपको कौन सा चुनना चाहिए?",
+    "🤖 AI Money Advisor":"🤖 एआई मनी सलाहकार",
+    "🎯 Your AI-recommended mix":"🎯 आपका एआई-अनुशंसित मिश्रण",
+    "📚 Learn the basics":"📚 मूल बातें सीखें",
+    "Just a few simple questions. Don't worry — every field is explained.":"बस कुछ आसान सवाल। चिंता न करें — हर फ़ील्ड समझाया गया है।",
+    "Your age today":"आज आपकी उम्र","How old are you right now?":"अभी आपकी उम्र कितनी है?",
+    "Age you want to retire":"किस उम्र में रिटायर होना चाहते हैं",
+    "Most people choose 60. You can pick anything from 50–75.":"ज़्यादातर लोग 60 चुनते हैं। आप 50–75 में से कोई भी चुन सकते हैं।",
+    "Money you save in NPS every month (₹)":"हर महीने एनपीएस में बचत (₹)",
+    "Your own monthly contribution into NPS.":"एनपीएस में आपका अपना मासिक योगदान।",
+    "Employer's monthly contribution (₹)":"नियोक्ता का मासिक योगदान (₹)",
+    "If your company also puts money in NPS. Type 0 if not.":"अगर आपकी कंपनी भी एनपीएस में पैसा डालती है। नहीं तो 0 लिखें।",
+    "Money already in your NPS account (₹)":"आपके एनपीएस खाते में पहले से जमा राशि (₹)",
+    "Your current NPS balance. Type 0 if you are just starting.":"आपका मौजूदा एनपीएस बैलेंस। अभी शुरू कर रहे हैं तो 0 लिखें।",
+    "More risk can mean higher returns — but also bigger ups and downs.":"ज़्यादा जोखिम का मतलब ज़्यादा रिटर्न — लेकिन ज़्यादा उतार-चढ़ाव भी।",
+    "Safe":"सुरक्षित","Balanced":"संतुलित","Growth":"वृद्धि",
+    "Yearly raise in your savings (%)":"आपकी बचत में सालाना बढ़ोतरी (%)",
+    "How much you expect to increase your contribution each year. 7% is typical.":"हर साल आप अपना योगदान कितना बढ़ाएंगे। 7% सामान्य है।",
+    "Estimates only. Markets are uncertain — this is guidance, not financial advice.":"केवल अनुमान। बाज़ार अनिश्चित है — यह मार्गदर्शन है, वित्तीय सलाह नहीं।",
+    "Running 2,000 possible market journeys…":"2,000 संभावित बाज़ार रास्तों की गणना हो रही है…",
+    "Most likely money at retirement":"रिटायरमेंट पर सबसे संभावित राशि",
+    "At 60, NPS lets you take 60% as cash and turn 40% into a lifelong monthly pension.":"60 की उम्र में एनपीएस से आप 60% नकद ले सकते हैं और 40% से जीवनभर मासिक पेंशन पा सकते हैं।",
+    "Cash in hand (60%)":"हाथ में नकद (60%)","Monthly pension (40%)":"मासिक पेंशन (40%)",
+    "Markets are unpredictable. Here's the realistic range your money could land in.":"बाज़ार अनिश्चित है। यह आपके पैसे की वास्तविक सीमा है।",
+    "If markets are poor":"अगर बाज़ार खराब रहा","Most likely":"सबसे संभावित","If markets are great":"अगर बाज़ार शानदार रहा",
+    "Three popular ways Indians grow money. Here's the honest difference.":"भारतीय पैसे बढ़ाने के तीन लोकप्रिय तरीके। यह रही सच्ची तुलना।",
+    "No jargon. Tap any question to see a simple answer.":"कोई कठिन शब्द नहीं। आसान जवाब के लिए किसी भी सवाल पर टैप करें।",
+    "Answer 4 quick questions. We'll suggest how to split your money across FD, NPS and Mutual Funds.":"4 आसान सवालों के जवाब दें। हम बताएंगे कि एफडी, एनपीएस और म्यूचुअल फंड में पैसा कैसे बांटें।"
+  },
+  bn:{"Plan your retirement in plain, simple language":"সহজ ভাষায় আপনার অবসর পরিকল্পনা করুন","Calculate":"হিসাব","Compare":"তুলনা","AI Advisor":"এআই উপদেষ্টা","Learn":"শিখুন","🔮 Show My Retirement Future":"🔮 আমার অবসর ভবিষ্যৎ দেখুন","📄 Download / Save as PDF":"📄 পিডিএফ ডাউনলোড / সেভ করুন","✨ Get My Personalised Plan":"✨ আমার ব্যক্তিগত পরিকল্পনা পান","👤 Tell us about you":"👤 আপনার সম্পর্কে বলুন","📈 How much risk are you okay with?":"📈 আপনি কতটা ঝুঁকি নিতে পারেন?","💸 What you'll get every month":"💸 প্রতি মাসে আপনি কী পাবেন","🎯 Best case vs worst case":"🎯 সেরা বনাম সবচেয়ে খারাপ","📌 Want a bigger retirement?":"📌 আরও বড় অবসর চান?","⚖️ FD vs NPS vs Mutual Fund":"⚖️ এফডি বনাম এনপিএস বনাম মিউচুয়াল ফান্ড","🧭 Which one should you pick?":"🧭 আপনি কোনটি বেছে নেবেন?","🤖 AI Money Advisor":"🤖 এআই মানি উপদেষ্টা","🎯 Your AI-recommended mix":"🎯 আপনার এআই-প্রস্তাবিত মিশ্রণ","📚 Learn the basics":"📚 মৌলিক বিষয় শিখুন"},
+  ta:{"Plan your retirement in plain, simple language":"எளிய மொழியில் உங்கள் ஓய்வூதியத் திட்டம்","Calculate":"கணக்கிடு","Compare":"ஒப்பிடு","AI Advisor":"AI ஆலோசகர்","Learn":"கற்றுக்கொள்","🔮 Show My Retirement Future":"🔮 என் ஓய்வு எதிர்காலத்தைக் காட்டு","📄 Download / Save as PDF":"📄 PDF பதிவிறக்கு / சேமி","✨ Get My Personalised Plan":"✨ என் தனிப்பட்ட திட்டத்தைப் பெறு","👤 Tell us about you":"👤 உங்களைப் பற்றி சொல்லுங்கள்","📈 How much risk are you okay with?":"📈 எவ்வளவு ஆபத்தை ஏற்க முடியும்?","💸 What you'll get every month":"💸 ஒவ்வொரு மாதமும் நீங்கள் பெறுவது","🎯 Best case vs worst case":"🎯 சிறந்தது vs மோசமானது","📌 Want a bigger retirement?":"📌 பெரிய ஓய்வூதியம் வேண்டுமா?","⚖️ FD vs NPS vs Mutual Fund":"⚖️ FD vs NPS vs மியூச்சுவல் ஃபண்ட்","🧭 Which one should you pick?":"🧭 எதைத் தேர்ந்தெடுக்க வேண்டும்?","🤖 AI Money Advisor":"🤖 AI பண ஆலோசகர்","🎯 Your AI-recommended mix":"🎯 உங்கள் AI பரிந்துரை கலவை","📚 Learn the basics":"📚 அடிப்படைகளைக் கற்றுக்கொள்"},
+  te:{"Plan your retirement in plain, simple language":"సరళ భాషలో మీ పదవీ విరమణ ప్రణాళిక","Calculate":"లెక్కించు","Compare":"పోల్చు","AI Advisor":"AI సలహాదారు","Learn":"నేర్చుకో","🔮 Show My Retirement Future":"🔮 నా పదవీ విరమణ భవిష్యత్తు చూడండి","📄 Download / Save as PDF":"📄 PDF డౌన్‌లోడ్ / సేవ్","✨ Get My Personalised Plan":"✨ నా వ్యక్తిగత ప్రణాళిక పొందండి","👤 Tell us about you":"👤 మీ గురించి చెప్పండి","📈 How much risk are you okay with?":"📈 మీరు ఎంత రిస్క్ తీసుకోగలరు?","💸 What you'll get every month":"💸 ప్రతి నెల మీకు ఏమి వస్తుంది","🎯 Best case vs worst case":"🎯 ఉత్తమం vs చెత్త","📌 Want a bigger retirement?":"📌 పెద్ద పదవీ విరమణ కావాలా?","⚖️ FD vs NPS vs Mutual Fund":"⚖️ FD vs NPS vs మ్యూచువల్ ఫండ్","🧭 Which one should you pick?":"🧭 మీరు ఏది ఎంచుకోవాలి?","🤖 AI Money Advisor":"🤖 AI మనీ సలహాదారు","🎯 Your AI-recommended mix":"🎯 మీ AI సిఫార్సు మిశ్రమం","📚 Learn the basics":"📚 ప్రాథమికాలు నేర్చుకోండి"},
+  mr:{"Plan your retirement in plain, simple language":"सोप्या भाषेत तुमची निवृत्ती योजना करा","Calculate":"गणना","Compare":"तुलना","AI Advisor":"एआय सल्लागार","Learn":"शिका","🔮 Show My Retirement Future":"🔮 माझे निवृत्ती भविष्य पाहा","📄 Download / Save as PDF":"📄 पीडीएफ डाउनलोड / सेव्ह","✨ Get My Personalised Plan":"✨ माझी वैयक्तिक योजना मिळवा","👤 Tell us about you":"👤 तुमच्याबद्दल सांगा","📈 How much risk are you okay with?":"📈 तुम्ही किती जोखीम घेऊ शकता?","💸 What you'll get every month":"💸 दर महिन्याला तुम्हाला काय मिळेल","🎯 Best case vs worst case":"🎯 सर्वोत्तम vs सर्वात वाईट","📌 Want a bigger retirement?":"📌 मोठी निवृत्ती हवी?","⚖️ FD vs NPS vs Mutual Fund":"⚖️ एफडी vs एनपीएस vs म्युच्युअल फंड","🧭 Which one should you pick?":"🧭 तुम्ही कोणते निवडावे?","🤖 AI Money Advisor":"🤖 एआय मनी सल्लागार","🎯 Your AI-recommended mix":"🎯 तुमचे एआय-शिफारस मिश्रण","📚 Learn the basics":"📚 मूलभूत गोष्टी शिका"},
+  gu:{"Plan your retirement in plain, simple language":"સરળ ભાષામાં તમારી નિવૃત્તિ યોજના બનાવો","Calculate":"ગણતરી","Compare":"સરખામણી","AI Advisor":"AI સલાહકાર","Learn":"શીખો","🔮 Show My Retirement Future":"🔮 મારું નિવૃત્તિ ભવિષ્ય જુઓ","📄 Download / Save as PDF":"📄 પીડીએફ ડાઉનલોડ / સેવ","✨ Get My Personalised Plan":"✨ મારી વ્યક્તિગત યોજના મેળવો","👤 Tell us about you":"👤 તમારા વિશે કહો","📈 How much risk are you okay with?":"📈 તમે કેટલું જોખમ લઈ શકો?","💸 What you'll get every month":"💸 દર મહિને તમને શું મળશે","🎯 Best case vs worst case":"🎯 શ્રેષ્ઠ vs સૌથી ખરાબ","📌 Want a bigger retirement?":"📌 મોટી નિવૃત્તિ જોઈએ છે?","⚖️ FD vs NPS vs Mutual Fund":"⚖️ FD vs NPS vs મ્યુચ્યુઅલ ફંડ","🧭 Which one should you pick?":"🧭 તમારે કયું પસંદ કરવું?","🤖 AI Money Advisor":"🤖 AI મની સલાહકાર","🎯 Your AI-recommended mix":"🎯 તમારું AI-ભલામણ મિશ્રણ","📚 Learn the basics":"📚 પાયાની વાતો શીખો"},
+  kn:{"Plan your retirement in plain, simple language":"ಸರಳ ಭಾಷೆಯಲ್ಲಿ ನಿಮ್ಮ ನಿವೃತ್ತಿ ಯೋಜನೆ","Calculate":"ಲೆಕ್ಕಾಚಾರ","Compare":"ಹೋಲಿಕೆ","AI Advisor":"AI ಸಲಹೆಗಾರ","Learn":"ಕಲಿಯಿರಿ","🔮 Show My Retirement Future":"🔮 ನನ್ನ ನಿವೃತ್ತಿ ಭವಿಷ್ಯ ನೋಡಿ","📄 Download / Save as PDF":"📄 PDF ಡೌನ್‌ಲೋಡ್ / ಉಳಿಸಿ","✨ Get My Personalised Plan":"✨ ನನ್ನ ವೈಯಕ್ತಿಕ ಯೋಜನೆ ಪಡೆಯಿರಿ","👤 Tell us about you":"👤 ನಿಮ್ಮ ಬಗ್ಗೆ ಹೇಳಿ","📈 How much risk are you okay with?":"📈 ನೀವು ಎಷ್ಟು ಅಪಾಯ ತೆಗೆದುಕೊಳ್ಳಬಹುದು?","💸 What you'll get every month":"💸 ಪ್ರತಿ ತಿಂಗಳು ನಿಮಗೆ ಏನು ಸಿಗುತ್ತದೆ","🎯 Best case vs worst case":"🎯 ಅತ್ಯುತ್ತಮ vs ಕೆಟ್ಟದು","📌 Want a bigger retirement?":"📌 ದೊಡ್ಡ ನಿವೃತ್ತಿ ಬೇಕೇ?","⚖️ FD vs NPS vs Mutual Fund":"⚖️ FD vs NPS vs ಮ್ಯೂಚುಯಲ್ ಫಂಡ್","🧭 Which one should you pick?":"🧭 ನೀವು ಯಾವುದನ್ನು ಆಯ್ಕೆ ಮಾಡಬೇಕು?","🤖 AI Money Advisor":"🤖 AI ಹಣ ಸಲಹೆಗಾರ","🎯 Your AI-recommended mix":"🎯 ನಿಮ್ಮ AI-ಶಿಫಾರಸು ಮಿಶ್ರಣ","📚 Learn the basics":"📚 ಮೂಲಭೂತ ವಿಷಯಗಳನ್ನು ಕಲಿಯಿರಿ"},
+  pa:{"Plan your retirement in plain, simple language":"ਸਧਾਰਨ ਭਾਸ਼ਾ ਵਿੱਚ ਆਪਣੀ ਰਿਟਾਇਰਮੈਂਟ ਯੋਜਨਾ ਬਣਾਓ","Calculate":"ਗਣਨਾ","Compare":"ਤੁਲਨਾ","AI Advisor":"AI ਸਲਾਹਕਾਰ","Learn":"ਸਿੱਖੋ","🔮 Show My Retirement Future":"🔮 ਮੇਰਾ ਰਿਟਾਇਰਮੈਂਟ ਭਵਿੱਖ ਵੇਖੋ","📄 Download / Save as PDF":"📄 ਪੀਡੀਐਫ ਡਾਊਨਲੋਡ / ਸੇਵ","✨ Get My Personalised Plan":"✨ ਮੇਰੀ ਨਿੱਜੀ ਯੋਜਨਾ ਲਵੋ","👤 Tell us about you":"👤 ਆਪਣੇ ਬਾਰੇ ਦੱਸੋ","📈 How much risk are you okay with?":"📈 ਤੁਸੀਂ ਕਿੰਨਾ ਜੋਖਮ ਲੈ ਸਕਦੇ ਹੋ?","💸 What you'll get every month":"💸 ਹਰ ਮਹੀਨੇ ਤੁਹਾਨੂੰ ਕੀ ਮਿਲੇਗਾ","🎯 Best case vs worst case":"🎯 ਸਭ ਤੋਂ ਵਧੀਆ vs ਸਭ ਤੋਂ ਮਾੜਾ","📌 Want a bigger retirement?":"📌 ਵੱਡੀ ਰਿਟਾਇਰਮੈਂਟ ਚਾਹੀਦੀ ਹੈ?","⚖️ FD vs NPS vs Mutual Fund":"⚖️ FD vs NPS vs ਮਿਊਚੁਅਲ ਫੰਡ","🧭 Which one should you pick?":"🧭 ਤੁਹਾਨੂੰ ਕਿਹੜਾ ਚੁਣਨਾ ਚਾਹੀਦਾ ਹੈ?","🤖 AI Money Advisor":"🤖 AI ਮਨੀ ਸਲਾਹਕਾਰ","🎯 Your AI-recommended mix":"🎯 ਤੁਹਾਡਾ AI-ਸਿਫ਼ਾਰਸ਼ ਮਿਸ਼ਰਣ","📚 Learn the basics":"📚 ਮੂਲ ਗੱਲਾਂ ਸਿੱਖੋ"}
+};
+let CUR='en';
+
+// Translation cache: lang -> { englishText: translatedText }
+const TR_CACHE={};
+function loadTrCache(lang){
+  if(TR_CACHE[lang])return TR_CACHE[lang];
+  let c={};
+  try{c=JSON.parse(localStorage.getItem('tr_'+lang)||'{}');}catch(e){}
+  if(I18N[lang])c=Object.assign({},I18N[lang],c);   // seed with built-in dictionary
+  TR_CACHE[lang]=c; return c;
+}
+function saveTrCache(lang){try{localStorage.setItem('tr_'+lang,JSON.stringify(TR_CACHE[lang]));}catch(e){}}
+
+// Should this string be translated? Skip pure numbers / currency / symbols.
+function translatable(key){
+  if(!key||key.length<2)return false;
+  if(/[A-Za-z]/.test(key)===false)return false;     // no latin letters -> skip
+  if(/^[₹$]/.test(key))return false;                // currency value
+  if(/^[\d₹$.,%+\-–—\s]*(Cr|L|yr)?[\d₹$.,%+\-–—\s]*$/.test(key))return false;
+  return true;
+}
+function collectNodes(){
+  const wk=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{
+    acceptNode(n){
+      const p=n.parentNode; if(!p)return NodeFilter.FILTER_REJECT;
+      const t=p.nodeName;
+      if(t==='SCRIPT'||t==='STYLE'||t==='OPTION'||t==='SELECT'||t==='CANVAS')return NodeFilter.FILTER_REJECT;
+      if(!n.nodeValue.trim())return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;
+    }
+  });
+  const nodes=[]; let x; while(x=wk.nextNode())nodes.push(x);
+  nodes.forEach(n=>{ if(n._orig===undefined)n._orig=n.nodeValue; });
+  return nodes;
+}
+function applyMap(nodes,lang,map){
+  nodes.forEach(n=>{
+    const raw=n._orig, key=raw.trim();
+    const lead=raw.match(/^\s*/)[0], tail=raw.match(/\s*$/)[0];
+    if(lang==='en'){n.nodeValue=raw;return;}
+    const t=map[key];
+    n.nodeValue=(t!==undefined)?lead+t+tail:raw;
+  });
+}
+let TR_REQ=0; const TR_PENDING={}; let TR_ACTIVE=0;
+function trToast(show){
+  const el=document.getElementById('trToast'); if(!el)return;
+  el.classList.toggle('show',show);
+}
+function finishReq(id){
+  if(TR_PENDING[id]===undefined)return;
+  delete TR_PENDING[id];
+  TR_ACTIVE=Math.max(0,TR_ACTIVE-1);
+  if(TR_ACTIVE===0)trToast(false);
+}
+function applyLang(lang){
+  CUR=lang;
+  document.documentElement.lang=lang;
+  document.getElementById('lang').value=lang;
+  const nodes=collectNodes();
+  if(lang==='en'){applyMap(nodes,'en',{});return;}
+  const cache=loadTrCache(lang);
+  applyMap(nodes,lang,cache);                         // show what we already have
+  // request anything still missing from the native translator (ML Kit, offline)
+  const missing=[...new Set(nodes.map(n=>n._orig.trim()).filter(k=>translatable(k)&&cache[k]===undefined))];
+  if(missing.length && window.AndroidBridge && AndroidBridge.translateBatch){
+    const id=++TR_REQ; TR_PENDING[id]=lang; TR_ACTIVE++;
+    trToast(true);
+    // safety: hide the indicator even if the native side never calls back
+    setTimeout(()=>finishReq(id),25000);
+    try{AndroidBridge.translateBatch(JSON.stringify(missing),lang,String(id));}
+    catch(e){finishReq(id);}
+  }
+}
+// called back by the native translator when a batch is ready
+window.__onTranslated=function(reqId,json){
+  const lang=TR_PENDING[reqId];
+  finishReq(reqId);
+  if(!lang)return;
+  let map={}; try{map=JSON.parse(json);}catch(e){return;}
+  const cache=loadTrCache(lang);
+  Object.assign(cache,map); saveTrCache(lang);
+  if(CUR===lang)applyMap(collectNodes(),lang,cache);
+};
+
+/* ---------------- Voice (text-to-speech) ---------------- */
+const VLANG={en:'en-IN',hi:'hi-IN',bn:'bn-IN',ta:'ta-IN',te:'te-IN',mr:'mr-IN',gu:'gu-IN',kn:'kn-IN',pa:'pa-IN'};
+let speaking=false;
+function speakText(){
+  const view=document.querySelector('.view.on')||document.body;
+  return view.innerText.replace(/\s+/g,' ').trim().slice(0,2000);
+}
+function setVoiceIcon(on){document.getElementById('voiceBtn').textContent = on?'⏹️':'🔊';}
+// native TTS calls this back when it finishes
+window.__onSpeechDone=function(){speaking=false;setVoiceIcon(false);};
+function toggleVoice(){
+  // 1) Native Android Text-to-Speech (this is what works inside the app)
+  if(window.AndroidBridge && AndroidBridge.speak){
+    if(speaking){try{AndroidBridge.stopSpeak();}catch(e){} speaking=false; setVoiceIcon(false); return;}
+    const txt=speakText(); if(!txt)return;
+    try{AndroidBridge.speak(txt,CUR); speaking=true; setVoiceIcon(true);}
+    catch(e){alert('🔇 Voice not available.');}
+    return;
+  }
+  // 2) Browser fallback (when opened in a normal web browser)
+  if(!('speechSynthesis' in window)){alert('🔇 Voice is not supported here.');return;}
+  if(window.speechSynthesis.speaking||speaking){window.speechSynthesis.cancel();speaking=false;setVoiceIcon(false);return;}
+  const txt=speakText(); if(!txt)return;
+  const u=new SpeechSynthesisUtterance(txt);
+  u.lang=VLANG[CUR]||'en-IN';
+  const voices=window.speechSynthesis.getVoices();
+  const m=voices.find(v=>v.lang===u.lang)||voices.find(v=>v.lang&&v.lang.startsWith(CUR));
+  if(m)u.voice=m;
+  u.rate=0.95;
+  u.onend=()=>{speaking=false;setVoiceIcon(false);};
+  u.onerror=()=>{speaking=false;setVoiceIcon(false);};
+  speaking=true;setVoiceIcon(true);
+  window.speechSynthesis.speak(u);
+}
+if('speechSynthesis' in window){window.speechSynthesis.onvoiceschanged=()=>{};}
+
+/* ---------------- Dark mode ---------------- */
+function applyTheme(t){
+  document.documentElement.setAttribute('data-theme',t);
+  document.getElementById('themeBtn').textContent = (t==='dark'?'☀️':'🌙');
+  setTimeout(redrawCharts,30);   // recolor any visible charts
+}
+function toggleTheme(){
+  const now=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';
+  applyTheme(now); saveState();
+}
+
+/* ---------------- Remember last inputs ---------------- */
+const STORE='npsorbit_state_v1';
+const INPUT_IDS=['age','retire','self','emp','balance','growth','ai-age'];
+const SELECT_IDS=['tier','ai-tax'];
+const CHIP_GROUPS=['risk','ai-risk','ai-goal','ai-liq'];
+function setChip(group,v){
+  const g=document.getElementById(group); if(!g||v==null)return;
+  g.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.dataset.v===v));
+}
+function saveState(){
+  const s={lang:CUR,theme:document.documentElement.getAttribute('data-theme')||'light'};
+  INPUT_IDS.concat(SELECT_IDS).forEach(id=>{const el=document.getElementById(id);if(el)s[id]=el.value;});
+  CHIP_GROUPS.forEach(g=>s[g]=chipVal(g));
+  try{localStorage.setItem(STORE,JSON.stringify(s));}catch(e){}
+}
+function loadState(){
+  let s=null; try{s=JSON.parse(localStorage.getItem(STORE)||'null');}catch(e){}
+  // theme: saved value, else follow the phone's setting
+  const prefersDark=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;
+  applyTheme((s&&s.theme)||(prefersDark?'dark':'light'));
+  if(s){
+    INPUT_IDS.concat(SELECT_IDS).forEach(id=>{const el=document.getElementById(id);if(el&&s[id]!=null)el.value=s[id];});
+    CHIP_GROUPS.forEach(g=>{if(s[g])setChip(g,s[g]);});
+    if(s.lang&&s.lang!=='en'){applyLang(s.lang);}
+  }
+}
+// auto-save whenever the user edits a field
+document.addEventListener('change',e=>{
+  if(e.target.matches('input,select'))saveState();
+});
+
+/* ---------------- Onboarding guide ---------------- */
+const GUIDE=[
+  {e:'🚀',t:'Welcome to NPS Orbit!',x:"Plan your retirement in a few easy taps — no finance degree needed."},
+  {e:'✏️',t:'1. Tell us about you',x:"Enter your age, how much you save each month, and pick Tier 1 or Tier 2. Every field has a simple hint."},
+  {e:'🔮',t:'2. See your future',x:"Tap “Show My Retirement Future”. We run 2,000 market simulations to show your likely money at 60."},
+  {e:'🤖',t:'3. Get an AI plan',x:"Not sure where to invest? The AI Advisor suggests a mix of FD, NPS and Mutual Funds just for you."},
+  {e:'🌍',t:'4. Your language & voice',x:"Switch language any time from the top. Tap 🔊 to hear the screen read aloud. Tap ? anytime to see this guide again."}
+];
+let gStep=0;
+function renderGuide(){
+  const s=GUIDE[gStep];
+  document.getElementById('gEmoji').textContent=s.e;
+  document.getElementById('gTitle').textContent=s.t;
+  document.getElementById('gText').textContent=s.x;
+  document.getElementById('gDots').innerHTML=GUIDE.map((_,i)=>`<span class="dot ${i===gStep?'on':''}"></span>`).join('');
+  document.getElementById('gNext').textContent = gStep===GUIDE.length-1 ? "Let's go! 🎉" : 'Next';
+  document.getElementById('gSkip').style.display = gStep===0 ? 'block' : 'none';
+  if(CUR!=='en')applyLang(CUR);
+}
+function openGuide(step){gStep=step||0;renderGuide();document.getElementById('guide').classList.add('show');}
+function guideNext(){ if(gStep>=GUIDE.length-1){closeGuide();} else {gStep++;renderGuide();} }
+function closeGuide(){
+  document.getElementById('guide').classList.remove('show');
+  try{localStorage.setItem('guide_seen','1');}catch(e){}
+}
+document.getElementById('guide').addEventListener('click',e=>{if(e.target.id==='guide')closeGuide();});
+
+/* ---------------- Confetti 🎉 ---------------- */
+function confetti(){
+  const emojis=['🎉','✨','💰','🎊','⭐','🚀'];
+  for(let i=0;i<26;i++){
+    const s=document.createElement('span');
+    s.className='confetti';
+    s.textContent=emojis[Math.floor(Math.random()*emojis.length)];
+    s.style.left=Math.random()*100+'vw';
+    s.style.animationDelay=(Math.random()*0.4)+'s';
+    s.style.fontSize=(0.9+Math.random()*1.1)+'rem';
+    document.body.appendChild(s);
+    setTimeout(()=>s.remove(),2100);
+  }
+}
+
+/* ---------------- Count-up for the big number ---------------- */
+function countUp(el,target){
+  const dur=650, t0=performance.now();
+  function frame(t){
+    const p=Math.min(1,(t-t0)/dur);
+    const ease=1-Math.pow(1-p,3);
+    el.textContent=money(target*ease);
+    if(p<1)requestAnimationFrame(frame); else el.textContent=money(target);
+  }
+  el.classList.add('count');
+  requestAnimationFrame(frame);
+  setTimeout(()=>el.classList.remove('count'),600);
+}
+
+/* ---------------- Privacy policy link ---------------- */
+function openPrivacy(){
+  try{
+    if(window.AndroidBridge && AndroidBridge.openUrl && AndroidBridge.privacyUrl){
+      AndroidBridge.openUrl(AndroidBridge.privacyUrl()); return;
+    }
+  }catch(e){}
+  window.open('privacy-policy.html','_blank');
+}
+
+// restore on startup
+loadState();
+// first-time users get the welcome guide
+let _guideSeen='1'; try{_guideSeen=localStorage.getItem('guide_seen');}catch(e){}
+if(_guideSeen!=='1'){ setTimeout(()=>openGuide(0),450); }
+</script>
+</body>
+</html>
