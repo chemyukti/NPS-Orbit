@@ -1,0 +1,67 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+android {
+    namespace 'com.npsorbit.app'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.npsorbit.app"
+        minSdk 21          // Android 5.0 — covers ~99% of all mobile devices
+        targetSdk 35       // Android 15
+        versionCode 1
+        versionName "1.0"
+    }
+
+    // 16 KB page-size support: modern AGP aligns shared libraries to 16 KB
+    // and the Google Mobile Ads SDK (>=23.6) ships 16 KB-aligned native code.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = false
+        }
+    }
+
+    buildFeatures {
+        buildConfig = true   // needed for BuildConfig.DEBUG (test-ads switch)
+    }
+
+    buildTypes {
+        debug {
+            // debug builds always serve Google TEST ads
+            // (Play policy: never click your own live ads while testing)
+        }
+        release {
+            // R8: shrink + obfuscate + resource shrinking for a smaller, safer app
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core-ktx:1.13.1'
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    // Splash screen (back-ported to API 21)
+    implementation 'androidx.core:core-splashscreen:1.0.1'
+    // Google Mobile Ads (AdMob) — 16 KB page-size compliant
+    implementation 'com.google.android.gms:play-services-ads:24.2.0'
+    // On-device translation (offline after first model download) so the whole
+    // UI can be shown in any chosen language.
+    implementation 'com.google.mlkit:translate:17.0.3'
+    // In-app updates (Google Play Core)
+    implementation 'com.google.android.play:app-update:2.1.0'
+    implementation 'com.google.android.play:app-update-ktx:2.1.0'
+    // Material components (used for the in-app-update snackbar)
+    implementation 'com.google.android.material:material:1.12.0'
+}

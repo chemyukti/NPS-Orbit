@@ -1,0 +1,27 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- orbit ring -->
+    <group android:rotation="-25" android:pivotX="54" android:pivotY="54">
+        <path
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="3"
+            android:strokeAlpha="0.85"
+            android:pathData="M14,52 a40,14 0 1,0 80,0 a40,14 0 1,0 -80,0" />
+    </group>
+
+    <!-- fins -->
+    <path android:fillColor="#FFD54A" android:pathData="M43,52 L35,64 L44,59 Z" />
+    <path android:fillColor="#FFD54A" android:pathData="M65,52 L73,64 L64,59 Z" />
+    <!-- flame -->
+    <path android:fillColor="#FF6B35" android:pathData="M49,64 L54,78 L59,64 Z" />
+    <!-- body -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M54,18 C49,18 45,26 44,36 L43,52 L43,62 C43,64 45,66 47,66 L61,66 C63,66 65,64 65,62 L65,52 L64,36 C63,26 59,18 54,18 Z" />
+    <!-- window -->
+    <path android:fillColor="#2563EB" android:pathData="M49,40 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0" />
+    <path android:fillColor="#00D4FF" android:pathData="M51.5,40 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0" />
+</vector>
