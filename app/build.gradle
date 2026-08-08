@@ -9,7 +9,7 @@ android {
 
     defaultConfig {
         applicationId "com.npsorbit.app"
-        minSdk 21          // Android 5.0 — covers ~99% of all mobile devices
+        minSdk 23          // Android 6.0 — required by play-services-ads 24.x; still ~99% of active devices
         targetSdk 35       // Android 15
         versionCode 1
         versionName "1.0"
