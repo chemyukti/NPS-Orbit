@@ -12,6 +12,14 @@
         android:layout_height="0dp"
         android:layout_weight="1" />
 
+    <!-- Native advanced ad card; only visible on content screens -->
+    <FrameLayout
+        android:id="@+id/nativeAdContainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#ffffff"
+        android:visibility="gone" />
+
     <!-- Native AdMob banner sits below the web content -->
     <FrameLayout
         android:id="@+id/adContainer"

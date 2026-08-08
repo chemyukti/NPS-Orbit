@@ -56,6 +56,10 @@ dependencies {
     implementation 'androidx.core:core-splashscreen:1.0.1'
     // Google Mobile Ads (AdMob) — 16 KB page-size compliant
     implementation 'com.google.android.gms:play-services-ads:24.2.0'
+    // UMP: EEA/UK consent messages, required before requesting ads there
+    implementation 'com.google.android.ump:user-messaging-platform:3.1.0'
+    // Process-level lifecycle for the app-open ad (foreground returns only)
+    implementation 'androidx.lifecycle:lifecycle-process:2.8.7'
     // On-device translation (offline after first model download) so the whole
     // UI can be shown in any chosen language.
     implementation 'com.google.mlkit:translate:17.0.3'
