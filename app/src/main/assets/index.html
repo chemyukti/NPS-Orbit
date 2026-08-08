@@ -332,6 +332,12 @@
         <div class="hint">How much you expect to increase your contribution each year. 7% is typical.</div>
         <input type="number" id="growth" value="7" min="0" max="20" step="0.5">
       </div>
+
+      <div class="field" style="margin-top:16px">
+        <label>Expected inflation (%)</label>
+        <div class="hint">Prices rise every year, so future rupees buy less. India has averaged about 6%.</div>
+        <input type="number" id="inflation" value="6" min="0" max="15" step="0.5">
+      </div>
     </div>
 
     <button class="btn" onclick="runCalc()">🔮 Show My Retirement Future</button>
@@ -364,6 +370,19 @@
       </div>
 
       <div class="card">
+        <h2>🧊 What it's really worth (today's money)</h2>
+        <p class="sub" id="r-infl-sub">Adjusted for inflation — what your retirement money would buy at today's prices.</p>
+        <div class="grid2">
+          <div class="stat"><div class="v" id="r-real-corpus">—</div><div class="l">Corpus in today's money</div></div>
+          <div class="stat"><div class="v" id="r-real-pension">—</div><div class="l">Monthly pension in today's money</div></div>
+        </div>
+        <div class="note orange" style="margin-top:12px">
+          <b>Why this matters</b>
+          A ₹1 crore corpus sounds huge, but after years of rising prices it buys much less. Plan with the today's-money number.
+        </div>
+      </div>
+
+      <div class="card">
         <h2>🎯 Best case vs worst case</h2>
         <p class="sub">Markets are unpredictable. Here's the realistic range your money could land in.</p>
         <div class="grid3">
@@ -382,8 +401,34 @@
         <div id="r-tips"></div>
       </div>
 
+      <div class="card" id="bonus-card">
+        <h2>🔍 Year-by-year breakdown</h2>
+        <p class="sub" id="bonus-sub">An optional extra: see how your money grows every single year.</p>
+        <div id="bonus-locked">
+          <div class="note blue">
+            <b>Optional bonus</b>
+            Watch a short ad to unlock the year-by-year growth table. Everything else in the app stays free and fully usable without it.
+          </div>
+          <div class="row" style="margin-top:12px">
+            <button class="btn ghost" style="flex:1" onclick="skipBonus()">No thanks</button>
+            <button class="btn" style="flex:2" onclick="unlockBonus()">▶️ Watch ad to unlock</button>
+          </div>
+        </div>
+        <div id="bonus-open" class="hide" style="overflow-x:auto"></div>
+      </div>
+
       <button class="btn green" onclick="downloadPDF()">📄 Download / Save as PDF</button>
       <p class="disc">Tip: choose “Save as PDF” on the print screen to keep a copy.</p>
+
+      <div class="card">
+        <h2>🗂️ Save &amp; compare plans</h2>
+        <p class="sub">Save this plan, change a few numbers, then see the plans side by side. Everything stays on your phone.</p>
+        <div class="row">
+          <input type="text" id="scenario-name" placeholder="Name this plan (e.g. Save ₹10k)" style="flex:2">
+          <button class="btn" style="flex:1" onclick="saveScenario()">💾 Save</button>
+        </div>
+        <div id="scenario-list" style="margin-top:14px"></div>
+      </div>
     </div>
 
   </div>
@@ -533,6 +578,9 @@
       <p style="text-align:center;margin-top:14px">
         <button class="linkbtn" onclick="openPrivacy()">Read full Privacy Policy →</button>
       </p>
+      <p style="text-align:center;margin-top:8px" id="adPrivacyRow" class="hide">
+        <button class="linkbtn" onclick="openAdPrivacy()">Ad privacy settings (change your consent) →</button>
+      </p>
       <p style="text-align:center;color:var(--muted);font-size:.78rem;margin-top:10px">NPS Orbit • Version 1.0</p>
     </div>
 
@@ -592,6 +640,7 @@ document.querySelectorAll('.nav button').forEach(b=>{
     document.getElementById(b.dataset.view).classList.add('on');
     window.scrollTo(0,0);
     showTabTip(b.dataset.view);
+    syncNativeAd(b.dataset.view);
   };
 });
 /* show a one-time helpful tip the first time each tab is opened */
@@ -601,6 +650,22 @@ function showTabTip(view){
   seen[view]=1; try{localStorage.setItem('tips_seen',JSON.stringify(seen));}catch(e){}
   tip(TAB_TIPS[view]);
 }
+/* The native ad card lives outside the WebView, so tell the app when it may be
+   shown. Only the reading screens qualify - never over the calculator inputs. */
+const NATIVE_AD_VIEWS={'v-compare':1,'v-learn':1};
+let CUR_VIEW='v-calc';
+function syncNativeAd(view){
+  CUR_VIEW=view||CUR_VIEW;
+  try{
+    if(window.AndroidBridge && AndroidBridge.setNativeAdVisible)
+      AndroidBridge.setNativeAdVisible(!!NATIVE_AD_VIEWS[CUR_VIEW]);
+  }catch(e){}
+}
+window.__onAdsReady=function(privacyOptionsRequired){
+  syncNativeAd();
+  if(privacyOptionsRequired)document.getElementById('adPrivacyRow').classList.remove('hide');
+};
+
 let _tipT=null;
 function tip(msg){
   const el=document.getElementById('tipToast');
@@ -721,6 +786,7 @@ function runCalc(){
   const emp=+document.getElementById('emp').value||0;
   const balance=+document.getElementById('balance').value||0;
   const grow=+document.getElementById('growth').value||7;
+  const infl=Math.max(0,+document.getElementById('inflation').value||0);
   const risk=chipVal('risk');
   const tier=document.getElementById('tier').value||'tier1';
 
@@ -767,6 +833,13 @@ function runCalc(){
     document.getElementById('r-mid').textContent=money(mid);
     document.getElementById('r-high').textContent=money(high);
 
+    // Inflation: discount the future amounts back to what they buy today.
+    const realFactor=Math.pow(1+infl/100,-years);
+    document.getElementById('r-real-corpus').textContent=money(mid*realFactor);
+    document.getElementById('r-real-pension').textContent=money(pension*realFactor);
+    document.getElementById('r-infl-sub').textContent=
+      `At ${infl}% inflation for ${years} years, \u20b9100 today will cost about \u20b9${Math.round(100/realFactor)}. Here is your money at today's prices.`;
+
     // optimized comparison for tips
     const opt=simulate({years,monthly:monthly*1.2,ret:cfg.r,vol:cfg.v,grow:Math.max(grow,10),start:balance,age,retire});
     const optMid=pct(opt,0.5), gain=optMid-mid;
@@ -785,7 +858,10 @@ function runCalc(){
     const mn=Math.min(...all), mx=Math.max(...all);
     const a=histo(sim,mn,mx,15), b=histo(opt,mn,mx,15);
 
-    LAST={age,retire,years,monthly,risk,low,mid,high,lump,pension,gain};
+    LAST={age,retire,years,monthly,risk,tier,grow,balance,infl,low,mid,high,lump,pension,gain,
+          realCorpus:mid*realFactor,realPension:pension*realFactor,ret:cfg.r};
+    resetBonus();
+    renderScenarios();
 
     document.getElementById('load').classList.add('hide');
     document.getElementById('results').classList.remove('hide');
@@ -873,9 +949,106 @@ function runAI(){
 function downloadPDF(){
   // Prefer native Android print-to-PDF bridge; fall back to browser print
   try{
-    if(window.AndroidBridge && AndroidBridge.savePdf){AndroidBridge.savePdf();return;}
+    if(window.AndroidBridge && AndroidBridge.savePdf){AndroidBridge.savePdf();adBreak();return;}
   }catch(e){}
   window.print();
+}
+
+/* A finished report is a natural break, so this is where a full-screen ad may
+   appear. The app enforces the frequency caps; most of the time nothing shows. */
+function adBreak(){
+  try{ if(window.AndroidBridge && AndroidBridge.adBreak) AndroidBridge.adBreak(); }catch(e){}
+}
+
+/* ---------------- Optional rewarded bonus: year-by-year table ---------------- */
+function resetBonus(){
+  document.getElementById('bonus-card').classList.remove('hide');
+  document.getElementById('bonus-open').classList.add('hide');
+  document.getElementById('bonus-open').innerHTML='';
+  document.getElementById('bonus-locked').classList.remove('hide');
+}
+function skipBonus(){ document.getElementById('bonus-card').classList.add('hide'); }
+function unlockBonus(){
+  try{
+    if(window.AndroidBridge && AndroidBridge.showRewarded){
+      if(AndroidBridge.isRewardedReady && !AndroidBridge.isRewardedReady()){
+        tip('The bonus video is still loading — please try again in a moment.');
+        return;
+      }
+      AndroidBridge.showRewarded('yearly'); return;
+    }
+  }catch(e){}
+  showBonus();   // no ads available (browser preview) — never block the user
+}
+window.__onRewardResult=function(reward,earned){
+  if(reward==='yearly'&&earned)showBonus();
+  else tip('No problem — the rest of your report is right here.');
+};
+function showBonus(){
+  if(!LAST)return;
+  const rows=projectYears(LAST);
+  document.getElementById('bonus-open').innerHTML=
+    '<table><tr><th>Age</th><th>You put in</th><th>Balance</th><th>In today’s money</th></tr>'+
+    rows.map(r=>`<tr><td>${r.age}</td><td>${money(r.paid)}</td><td>${money(r.bal)}</td><td>${money(r.real)}</td></tr>`).join('')+
+    '</table>';
+  document.getElementById('bonus-locked').classList.add('hide');
+  document.getElementById('bonus-open').classList.remove('hide');
+  if(CUR!=='en')applyLang(CUR);
+}
+/* Deterministic projection at the expected return (no volatility) so the yearly
+   table lines up with the headline "most likely" number. */
+function projectYears(p){
+  const rows=[]; let bal=p.balance||0, monthly=p.monthly;
+  for(let y=1;y<=p.years;y++){
+    const paid=monthly*12;
+    bal=(bal+paid)*(1+p.ret/100);
+    rows.push({age:p.age+y,paid,bal,real:bal*Math.pow(1+(p.infl||0)/100,-y)});
+    monthly*=1+(p.grow||0)/100;
+  }
+  return rows;
+}
+
+/* ---------------- Save & compare plans (stored on this phone only) ---------- */
+const SCENARIOS='npsorbit_scenarios_v1';
+function readScenarios(){
+  try{return JSON.parse(localStorage.getItem(SCENARIOS)||'[]');}catch(e){return [];}
+}
+function writeScenarios(list){
+  try{localStorage.setItem(SCENARIOS,JSON.stringify(list));}catch(e){}
+}
+function saveScenario(){
+  if(!LAST){tip('Run a calculation first, then save it.');return;}
+  const box=document.getElementById('scenario-name');
+  const name=(box.value||'').trim()||('Plan '+(readScenarios().length+1));
+  const list=readScenarios().filter(s=>s.name!==name);
+  list.push({name,monthly:LAST.monthly,retire:LAST.retire,risk:LAST.risk,
+             mid:LAST.mid,pension:LAST.pension,real:LAST.realCorpus});
+  writeScenarios(list.slice(-5));   // keep the five most recent
+  box.value='';
+  renderScenarios();
+  tip('Saved. Change a number, calculate again and save it to compare.');
+}
+function deleteScenario(name){
+  writeScenarios(readScenarios().filter(s=>s.name!==name));
+  renderScenarios();
+}
+function renderScenarios(){
+  const el=document.getElementById('scenario-list');
+  if(!el)return;
+  const list=readScenarios();
+  if(!list.length){
+    el.innerHTML='<p class="sub">No saved plans yet. Save this one, then try a different monthly amount and compare.</p>';
+    return;
+  }
+  el.innerHTML='<div style="overflow-x:auto"><table>'+
+    '<tr><th>Plan</th><th>Monthly</th><th>Retire at</th><th>Corpus</th><th>Today’s money</th><th>Pension</th><th></th></tr>'+
+    list.map((s,i)=>`<tr><td><b>${escapeHtml(s.name)}</b></td><td>${money(s.monthly)}</td><td>${s.retire}</td>`+
+      `<td>${money(s.mid)}</td><td>${money(s.real)}</td><td>${money(s.pension)}</td>`+
+      `<td><button class="linkbtn" onclick="deleteScenario(readScenarios()[${i}].name)">Remove</button></td></tr>`).join('')+
+    '</table></div>';
+}
+function escapeHtml(s){
+  return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 }
 
 /* ---------------- Multi-language (i18n) ---------------- */
@@ -1063,7 +1236,7 @@ function toggleTheme(){
 
 /* ---------------- Remember last inputs ---------------- */
 const STORE='npsorbit_state_v1';
-const INPUT_IDS=['age','retire','self','emp','balance','growth','ai-age'];
+const INPUT_IDS=['age','retire','self','emp','balance','growth','inflation','ai-age'];
 const SELECT_IDS=['tier','ai-tax'];
 const CHIP_GROUPS=['risk','ai-risk','ai-goal','ai-liq'];
 function setChip(group,v){
@@ -1158,8 +1331,17 @@ function openPrivacy(){
   window.open('privacy-policy.html','_blank');
 }
 
+/* Re-open Google's consent form so users can change their ad choices. */
+function openAdPrivacy(){
+  try{
+    if(window.AndroidBridge && AndroidBridge.showPrivacyOptions){AndroidBridge.showPrivacyOptions();return;}
+  }catch(e){}
+  tip('Ad privacy settings are only available in the app.');
+}
+
 // restore on startup
 loadState();
+renderScenarios();
 // first-time users get the welcome guide
 let _guideSeen='1'; try{_guideSeen=localStorage.getItem('guide_seen');}catch(e){}
 if(_guideSeen!=='1'){ setTimeout(()=>openGuide(0),450); }
