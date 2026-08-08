@@ -20,7 +20,7 @@ app (Kotlin + WebView), fully offline, with AdMob ads.
 - **Voice read-aloud** — uses the phone's **native Text-to-Speech** (the 🔊 button),
   reading the current screen in the chosen language. (Plain web speech doesn't work
   inside a WebView, which is why this is wired natively.)
-- **Splash screen** — branded rocket logo on launch (back-ported to API 21).
+- **Splash screen** — branded rocket logo on launch (back-ported to older Android).
 - **Dark mode** — 🌙/☀️ toggle; follows the phone's theme by default.
 - **Remembers your inputs** — age, contributions, risk, language and theme are saved and restored automatically.
 - **Modern, playful UI** — animated background, count-up totals, 🎉 confetti on results,
@@ -33,7 +33,7 @@ app (Kotlin + WebView), fully offline, with AdMob ads.
 - **Edge-to-edge** UI with safe-area insets, works on notch/gesture-bar devices.
 - **16 KB page-size compliant** (Android 15 / Google Play requirement).
 - **R8** code shrinking + obfuscation on release builds.
-- **minSdk 21** → runs on ~99% of Android phones.
+- **minSdk 23** → runs on ~99% of active Android phones (required by AdMob 24.x).
 
 ## 🏗️ How to build
 1. Install **Android Studio** (Ladybug or newer).
